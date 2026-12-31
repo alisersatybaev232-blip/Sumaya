@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>для Сумаи</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", sans-serif;
+      user-select: none;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* ===== ПЕРВЫЙ ЭКРАН (минимализм в стиле тёмного Telegram) ===== */
+    .intro-overlay {
+      position: relative;
+      z-index: 20;
+      width: min(86vw, 290px);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .intro-overlay.hidden {
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+    }
+
+    .tg-bubble {
+      background: #181818;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px 14px 14px 6px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    }
+
+    .tg-text {
+      font-size: 16px;
+      font-weight: 400;
+      color: #f5f5f5;
+      letter-spacing: 0.01em;
+    }
+
+    .tg-meta {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.38);
+      white-space: nowrap;
+    }
+
+    .tg-inline-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.16s ease, transform 0.12s ease;
+    }
+
+    .tg-inline-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .tg-inline-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ===== ВЕРХНИЙ ТЕКСТ В СТИЛЕ ПЕЧАТНОЙ МАШИНКИ ===== */
+    .typewriter-wrap {
+      position: absolute;
+      top: max(7vh, 32px);
+      left: 0;
+      width: 100%;
+      text-align: center;
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .typewriter-wrap.visible {
+      opacity: 1;
+    }
+
+    .typewriter-text {
+      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: clamp(16px, 4.6vw, 22px);
+      color: #ffffff;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 12px rgba(255, 255, 255, 0.25);
+    }
+
+    .cursor {
+      display: inline-block;
+      margin-left: 2px;
+      color: #ff4fa3;
+      animation: blink 0.85s steps(1) infinite;
+    }
+
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    /* ===== КНОПКА ПОВТОРИТЬ ===== */
+    .replay-wrap {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 15;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.55s ease;
+    }
+
+    .replay-wrap.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .replay-btn {
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 92, 168, 0.4);
+      background: rgba(18, 10, 16, 0.72);
+      color: rgba(255, 240, 248, 0.92);
+      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 0 24px rgba(255, 45, 140, 0.18);
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .replay-btn:hover {
+      background: rgba(48, 14, 34, 0.86);
+      border-color: rgba(255, 110, 180, 0.75);
+    }
+
+    .replay-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ===== КОМПАКТНОЕ ОКНО КОДА macOS ВНИЗУ ===== */
+    .code-window {
+      position: absolute;
+      bottom: max(2.2vh, 12px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(94vw, 440px);
+      background: rgba(13, 13, 16, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      z-index: 12;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.35s ease;
+    }
+
+    .code-window.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .code-window.collapsed .code-body {
+      display: none;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .dot.red { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green { background: #27c93f; }
+
+    .code-title {
+      margin-left: 6px;
+      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.58);
+      letter-spacing: 0.02em;
+    }
+
+    .code-toggle {
+      margin-left: auto;
+      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .code-body {
+      padding: 8px 12px 10px;
+      font-family: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: clamp(9.5px, 2.4vw, 11px);
+      line-height: 1.5;
+      color: rgba(235, 235, 245, 0.78);
+      white-space: pre;
+      overflow-x: hidden;
+    }
+
+    .ln { color: rgba(255, 255, 255, 0.24); margin-right: 10px; display: inline-block; width: 16px; text-align: right; }
+    .kw { color: #ff5fa8; }
+    .fn { color: #d8a6ff; }
+    .num { color: #ff99cc; }
+    .str { color: #f8b4d9; }
+    .cm { color: rgba(255, 255, 255, 0.34); }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <canvas id="scene"></canvas>
+
+    <!-- Верхний текст в стиле печатной машинки -->
+    <div class="typewriter-wrap" id="typewriterWrap">
+      <span class="typewriter-text" id="typewriterText"></span><span class="cursor">|</span>
+    </div>
+
+    <!-- Первый экран в стиле минималистичного тёмного Telegram -->
+    <div class="intro-overlay" id="intro">
+      <div class="tg-bubble">
+        <div class="tg-text">для Сумаи</div>
+        <div class="tg-meta">23:11</div>
+      </div>
+      <button class="tg-inline-btn" id="openBtn" type="button">открыть</button>
+    </div>
+
+    <!-- Кнопка Повторить -->
+    <div class="replay-wrap" id="replayWrap">
+      <button class="replay-btn" id="replayBtn" type="button">повторить</button>
+    </div>
+
+    <!-- Компактное окно кода macOS bloom.py -->
+    <div class="code-window" id="codeWindow">
+      <div class="code-header" id="codeHeader" title="Нажми, чтобы скрыть/показать код">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+        <span class="code-title">bloom.py — main()</span>
+        <span class="code-toggle" id="codeToggle">скрыть</span>
+      </div>
+      <div class="code-body" id="codeBody"><span class="ln">20</span><span class="kw">for</span> layer, (k, _) <span class="kw">in</span> <span class="fn">enumerate</span>(LAYERS):
+<span class="ln">21</span>    <span class="kw">for</span> u, v <span class="kw">in</span> <span class="fn">grid</span>(<span class="num">16</span>, <span class="num">13</span>):
+<span class="ln">22</span>        p, n = <span class="fn">petal</span>(layer, i, u, v, bloom)
+<span class="ln">23</span>        x, y, depth = <span class="fn">project</span>(p, yaw=t * <span class="num">0.45</span>)
+<span class="ln">24</span>        ch = WORD[(x + y * <span class="num">3</span>) % <span class="fn">len</span>(WORD)]
+<span class="ln">25</span>        screen.<span class="fn">put</span>(x, y, ch, <span class="fn">pink</span>(<span class="fn">shade</span>(n)))
+<span class="ln">26</span>screen.<span class="fn">glow</span>(radius=<span class="num">5</span>, strength=<span class="num">0.55</span>)</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d");
+
+      const introEl = document.getElementById("intro");
+      const openBtn = document.getElementById("openBtn");
+      const replayWrap = document.getElementById("replayWrap");
+      const replayBtn = document.getElementById("replayBtn");
+      const typewriterWrap = document.getElementById("typewriterWrap");
+      const typewriterText = document.getElementById("typewriterText");
+      const codeWindow = document.getElementById("codeWindow");
+      const codeHeader = document.getElementById("codeHeader");
+      const codeToggle = document.getElementById("codeToggle");
+
+      // Только символы из фразы «для Сумаи»
+      const WORD = "для Сумаи · ";
+      const TARGET_CAPTION = "для Сумаи:";
+
+      // Тайминги фаз (в секундах)
+      const BLOOM_DURATION = 4.6;
+      const HOLD_DURATION = 4.4;
+      const DISSOLVE_START = BLOOM_DURATION + HOLD_DURATION;
+      const DISSOLVE_DURATION = 4.4;
+      const TOTAL_DURATION = DISSOLVE_START + DISSOLVE_DURATION;
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let cellW = 9;
+      let cellH = 12;
+      let cols = 0;
+      let rows = 0;
+
+      let isPlaying = false;
+      let isFinished = false;
+      let startTime = 0;
+      let lastFrame = 0;
+      let typedCount = 0;
+      let lastTypeTime = 0;
+
+      // Слои лепестков цветка
+      const LAYERS = [
+        { k: 5, length: 0.42, baseTilt: 0.14, targetTilt: 0.42, phase: 0.0 },
+        { k: 7, length: 0.64, baseTilt: 0.28, targetTilt: 0.72, phase: 0.45 },
+        { k: 9, length: 0.86, baseTilt: 0.46, targetTilt: 1.02, phase: 0.9 },
+        { k: 11, length: 1.04, baseTilt: 0.64, targetTilt: 1.24, phase: 0.35 }
+      ];
+
+      // Массив частиц для фазы растворения (dissolve)
+      let particles = [];
+      let particlesSpawned = false;
+
+      // Плавный easing для расцветания
+      function easeOutCubic(x) {
+        const t = Math.max(0, Math.min(1, x));
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function mix(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      // Настройка адаптивного Canvas под экран и DPR
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const baseSize = Math.max(9.5, Math.min(13, Math.min(width, height) * 0.022));
+        cellW = baseSize * 0.76;
+        cellH = baseSize * 1.02;
+        cols = Math.max(40, Math.floor(width / cellW));
+        rows = Math.max(30, Math.floor(height / cellH));
+      }
+
+      // Расчёт освещения и бликов по нормали (как shade(normal) в bloom.py)
+      function shadeNormal(nx, ny, nz) {
+        const len = Math.hypot(nx, ny, nz) || 1;
+        const x = nx / len;
+        const y = ny / len;
+        const z = nz / len;
+
+        // Направленный свет сверху-спереди-слева
+        const lx = -0.45;
+        const ly = -0.68;
+        const lz = 0.58;
+        const diffuse = Math.max(0, x * lx + y * ly + z * lz);
+
+        // Rim-подсветка краёв лепестков
+        const rim = Math.pow(1 - Math.abs(y), 2.1) * 0.52;
+
+        return Math.min(1, 0.14 + 0.72 * diffuse + rim);
+      }
+
+      // Неоново-розовая / маджента / малиновая палитра (строго без жёлтого)
+      function pinkColor(shade, alpha) {
+        const s = Math.max(0, Math.min(1, shade));
+        let r, g, b;
+        if (s > 0.78) {
+          // Яркие почти белые / светло-розовые блики по краям лепестков
+          const k = (s - 0.78) / 0.22;
+          r = 255;
+          g = Math.floor(mix(95, 225, k));
+          b = Math.floor(mix(185, 240, k));
+        } else {
+          // Глубокий малиновый -> маджента -> неоново-розовый
+          const k = s / 0.78;
+          r = Math.floor(mix(115, 255, k));
+          g = Math.floor(mix(10, 92, k));
+          b = Math.floor(mix(64, 182, k));
+        }
+        return `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`;
+      }
+
+      // Генерация 3D-точек цветка и отрисовка через z-buffer
+      function renderFlower(t, bloomProgress, globalAlpha) {
+        const zbuf = new Float32Array(cols * rows);
+        const charIdxBuf = new Int16Array(cols * rows);
+        const shadeBuf = new Float32Array(cols * rows);
+        const edgeBuf = new Uint8Array(cols * rows);
+
+        zbuf.fill(-Infinity);
+        charIdxBuf.fill(-1);
+
+        const yaw = t * 0.42;
+        const pitch = 0.62;
+        const cosP = Math.cos(pitch);
+        const sinP = Math.sin(pitch);
+
+        const centerCol = cols * 0.5;
+        const centerRow = rows * 0.43;
+        const scale = Math.min(cols * 0.44, rows * 0.42);
+
+        const snapshotPoints = [];
+        const uSteps = 16;
+        const vSteps = 13;
+
+        for (let l = 0; l < LAYERS.length; l++) {
+          const layer = LAYERS[l];
+          const tilt = mix(layer.baseTilt, layer.targetTilt, bloomProgress);
+
+          for (let i = 0; i < layer.k; i++) {
+            const phi = (Math.PI * 2 * i) / layer.k + layer.phase + yaw;
+            const cosPhi = Math.cos(phi);
+            const sinPhi = Math.sin(phi);
+
+            for (let u = 0; u < uSteps; u++) {
+              const nu = u / (uSteps - 1);
+              const petalWidth = Math.pow(Math.sin(Math.pow(nu, 0.78) * Math.PI), 0.75) * 0.34;
+              const curl = (nu * nu) * (0.28 + 0.14 * bloomProgress);
+
+              for (let v = 0; v < vSteps; v++) {
+                const nv = (v / (vSteps - 1)) * 2 - 1;
+                const localR = (0.06 + nu * layer.length) * (0.68 + 0.32 * bloomProgress);
+                const localSide = nv * petalWidth * layer.length;
+
+                // Выгибание лепестка
+                const bend = Math.sin(tilt) * localR - Math.abs(nv) * 0.08 * nu;
+                const lift = Math.cos(tilt) * localR - curl * 0.24 * (1 - nv * nv * 0.3);
+
+                // Поворот вокруг оси цветка
+                const x3 = bend * cosPhi - localSide * sinPhi;
+                const z3 = bend * sinPhi + localSide * cosPhi;
+                const y3 = -lift;
+
+                // Наклон камеры (3D-перспектива)
+                const yRot = y3 * cosP - z3 * sinP;
+                const zRot = y3 * sinP + z3 * cosP;
+
+                const persp = 2.6 / (2.6 - zRot * 0.55);
+                const col = Math.round(centerCol + x3 * scale * persp);
+                const row = Math.round(centerRow + yRot * scale * persp * 0.88);
+
+                if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
+                const idx = row * cols + col;
+
+                if (zRot > zbuf[idx]) {
+                  zbuf[idx] = zRot;
+
+                  // Приближённая нормаль лепестка
+                  const nx = cosPhi * Math.sin(tilt) + (-sinPhi) * nv * 0.35;
+                  const nz = sinPhi * Math.sin(tilt) + cosPhi * nv * 0.35;
+                  const ny = -Math.cos(tilt) + curl * 0.5;
+                  const nRotY = ny * cosP - nz * sinP;
+                  const nRotZ = ny * sinP + nz * cosP;
+
+                  const s = shadeNormal(nx, nRotY, nRotZ);
+                  shadeBuf[idx] = s;
+                  charIdxBuf[idx] = Math.abs(col + row * 3 + l * 2) % WORD.length;
+                  edgeBuf[idx] = (nu > 0.78 || Math.abs(nv) > 0.75) ? 1 : 0;
+                }
+              }
+            }
+          }
+        }
+
+        // Отрисовка z-буфера на Canvas
+        const fontSize = Math.round(cellH * 0.98);
+        ctx.font = `600 ${fontSize}px "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        const shouldCollect = !particlesSpawned && t >= DISSOLVE_START - 0.08;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            const cIdx = charIdxBuf[idx];
+            if (cIdx === -1) continue;
+
+            const ch = WORD[cIdx];
+            const s = shadeBuf[idx];
+            const isEdge = edgeBuf[idx] === 1;
+            const px = c * cellW + cellW * 0.5;
+            const py = r * cellH + cellH * 0.5;
+
+            if (s > 0.72 || isEdge) {
+              ctx.shadowColor = s > 0.85 ? "rgba(255, 200, 235, 0.85)" : "rgba(255, 35, 145, 0.72)";
+              ctx.shadowBlur = s > 0.85 ? 8 : 5;
+            } else {
+              ctx.shadowBlur = 0;
+            }
+
+            ctx.fillStyle = pinkColor(s, globalAlpha);
+            ctx.fillText(ch, px, py);
+
+            if (shouldCollect && Math.random() < 0.72) {
+              const ang = Math.atan2(py - height * 0.43, px - width * 0.5);
+              particles.push({
+                x: px,
+                y: py,
+                vx: Math.cos(ang) * (18 + Math.random() * 55) + (Math.random() - 0.5) * 32,
+                vy: -22 - Math.random() * 68 + Math.sin(ang) * 18,
+                phase: Math.random() * Math.PI * 2,
+                ch,
+                shade: s,
+                life: 1.0,
+                decay: 0.24 + Math.random() * 0.34,
+                size: fontSize * (0.8 + Math.random() * 0.38)
+              });
+            }
+          }
+        }
+
+        ctx.shadowBlur = 0;
+        if (shouldCollect) {
+          particlesSpawned = true;
+        }
+      }
+
+      // Отрисовка растворения (dissolve) на разлетающиеся и затухающие символы
+      function renderDissolve(dt) {
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        let alive = 0;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (p.life <= 0) continue;
+          alive++;
+
+          p.x += p.vx * dt;
+          p.y += (p.vy + Math.sin(p.phase + p.x * 0.03) * 18) * dt;
+          p.vx *= 0.992;
+          p.life -= p.decay * dt;
+
+          if (p.life <= 0) continue;
+
+          ctx.font = `600 ${p.size.toFixed(1)}px "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace`;
+          if (p.shade > 0.74) {
+            ctx.shadowColor = "rgba(255, 110, 185, 0.75)";
+            ctx.shadowBlur = 6;
+          } else {
+            ctx.shadowBlur = 0;
+          }
+
+          ctx.fillStyle = pinkColor(p.shade, p.life);
+          ctx.fillText(p.ch, p.x, p.y);
+        }
+
+        ctx.shadowBlur = 0;
+        return alive;
+      }
+
+      // Главный цикл анимации
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000 || 0.016);
+        lastFrame = now;
+
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, width, height);
+
+        if (isPlaying) {
+          const t = (now - startTime) / 1000;
+
+          // Печатная машинка «для Сумаи:»
+          if (typedCount < TARGET_CAPTION.length && now - lastTypeTime > 85) {
+            typedCount++;
+            typewriterText.textContent = TARGET_CAPTION.slice(0, typedCount);
+            lastTypeTime = now;
+          }
+
+          if (t < DISSOLVE_START) {
+            const bloom = easeOutCubic(t / BLOOM_DURATION);
+            const fadeIn = Math.min(1, t / 0.6);
+            renderFlower(t, bloom, fadeIn);
+          } else {
+            if (!particlesSpawned) {
+              renderFlower(t, 1, 0.95);
+            }
+            const alive = renderDissolve(dt);
+            if (alive === 0 || t >= TOTAL_DURATION + 0.5) {
+              isPlaying = false;
+              isFinished = true;
+              replayWrap.classList.add("visible");
+            }
+          }
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      // Старт / перезапуск анимации
+      function startAnimation() {
+        isPlaying = true;
+        isFinished = false;
+        startTime = performance.now();
+        lastTypeTime = startTime;
+        typedCount = 0;
+        typewriterText.textContent = "";
+        particles = [];
+        particlesSpawned = false;
+
+        introEl.classList.add("hidden");
+        replayWrap.classList.remove("visible");
+        typewriterWrap.classList.add("visible");
+        codeWindow.classList.add("visible");
+      }
+
+      openBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        startAnimation();
+      });
+
+      replayBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        startAnimation();
+      });
+
+      // Скрыть/показать окно кода по клику на заголовок
+      codeHeader.addEventListener("click", function (e) {
+        e.stopPropagation();
+        const collapsed = codeWindow.classList.toggle("collapsed");
+        codeToggle.textContent = collapsed ? "показать" : "скрыть";
+      });
+
+      // По тапу по экрану после завершения показывается кнопка «повторить»
+      canvas.addEventListener("click", function () {
+        if (isFinished) {
+          replayWrap.classList.add("visible");
+        }
+      });
+
+      window.addEventListener("resize", resize);
+
+      window.addEventListener("load", function () {
+        resize();
+        lastFrame = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
